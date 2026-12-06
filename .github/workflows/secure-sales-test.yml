@@ -1,0 +1,36 @@
+name: Secure Sales RLS
+on:
+  push:
+    branches: [feature/secure-sales-read-model]
+    paths: ['secure-sales/**', '.github/workflows/secure-sales-test.yml']
+  pull_request:
+    paths: ['secure-sales/**', '.github/workflows/secure-sales-test.yml']
+permissions:
+  contents: read
+jobs:
+  rls:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: fixture-only
+          POSTGRES_DB: adam_fixture
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d adam_fixture"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Run isolated database permissions tests
+        env:
+          PGPASSWORD: fixture-only
+        run: psql -h 127.0.0.1 -U postgres -d adam_fixture -v ON_ERROR_STOP=1 -f secure-sales/rls.test.sql
+
+      - name: Run read-only agent adapter tests
+        run: node --test secure-sales/read-agent.test.mjs
