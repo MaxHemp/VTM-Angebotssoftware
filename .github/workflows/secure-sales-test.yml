@@ -31,3 +31,6 @@ jobs:
         env:
           PGPASSWORD: fixture-only
         run: psql -h 127.0.0.1 -U postgres -d adam_fixture -v ON_ERROR_STOP=1 -f secure-sales/rls.test.sql
+
+      - name: Run read-only agent adapter tests
+        run: node --test secure-sales/read-agent.test.mjs
